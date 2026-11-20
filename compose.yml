@@ -1,20 +1,20 @@
 services:
-  redis:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.redis
-    ports:
-      - "16379:6379"
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
-      interval: 30s
-      timeout: 3s
-      retries: 3
-      start_period: 15s
-    networks:
-      - grpc_timeseries_network
+#  redis:
+#    build:
+#      context: .
+#      dockerfile: docker/Dockerfile.redis
+#    ports:
+#      - "16379:6379"
+#    volumes:
+#      - redis_data:/data
+#    healthcheck:
+#      test: [ "CMD", "redis-cli", "ping" ]
+#      interval: 30s
+#      timeout: 3s
+#      retries: 3
+#      start_period: 15s
+#    networks:
+#      - grpc_timeseries_network
 
   grpc-timeseries:
     build:
@@ -23,11 +23,13 @@ services:
     ports:
       - "50051:50051"
     environment:
-      - REDIS_HOST=redis
+      - REDIS_HOST=gmds1525.local
       - REDIS_PORT=6379
-    depends_on:
-      redis:
-        condition: service_healthy
+      - REDIS_USERNAME=${REDIS_USERNAME:-}
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+#    depends_on:
+      # redis:
+      #   condition: service_healthy
     networks:
       - grpc_timeseries_network
 

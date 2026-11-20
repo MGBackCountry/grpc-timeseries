@@ -54,15 +54,20 @@ runs in Docker on a separate host (`gmds1525`), reachable at
    - Quick manual check: `redis-cli -h gmds1525 -p 6379 ping` from the
      machine/container that will run `grpc-timeseries`.
 
-4. **(If the remote Redis requires auth/TLS) extend configuration.**
-   - If `gmds1525`'s Redis requires a password or TLS, `config.py` and
-     `RedisTimeSeriesStore` need new settings, e.g.:
-     - `REDIS_PASSWORD` (optional, default `None`) passed as
-       `redis.Redis(..., password=REDIS_PASSWORD)`.
-     - `REDIS_USE_TLS` / `REDIS_SSL_CERT_*` if TLS is required, passed as
-       `ssl=True` (and related `ssl_*` kwargs) to `redis.Redis(...)`.
-   - Only implement this if the remote instance actually enforces
-     auth/TLS; otherwise skip to keep the change minimal.
+4. **Auth (confirmed required).** ✅ Done
+   - The remote Redis on `gmds1525:6379` rejects unauthenticated clients
+     (`HELLO must be called with the client already authenticated`), so
+     this step is required, not optional.
+   - Added `REDIS_USERNAME` / `REDIS_PASSWORD` to `config.py`, both
+     optional (default `None`), and passed them through to
+     `redis.Redis(host=..., port=..., username=..., password=...,
+     decode_responses=True)` in `RedisTimeSeriesStore.__init__`.
+   - `compose.yml` now passes `REDIS_USERNAME`/`REDIS_PASSWORD` through to
+     the container via `${REDIS_USERNAME:-}` / `${REDIS_PASSWORD:-}`, read
+     from a local `.env` file (gitignored) that holds the real
+     credentials — never commit real secrets to `compose.yml` or the repo.
+   - TLS was not required by this instance; skipped for now. Revisit if
+     `gmds1525` later enforces TLS.
 
 5. **Update documentation.**
    - Update `README.md`'s "Local development" section to describe running

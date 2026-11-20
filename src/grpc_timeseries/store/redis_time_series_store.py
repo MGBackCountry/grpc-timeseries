@@ -1,6 +1,6 @@
 import redis
 
-from ..config import REDIS_HOST, REDIS_PORT
+from ..config import REDIS_HOST, REDIS_PASSWORD, REDIS_PORT, REDIS_USERNAME
 
 
 class RedisStoreDriftError(RuntimeError):
@@ -13,7 +13,13 @@ class PointConflictError(ValueError):
 
 class RedisTimeSeriesStore:
     def __init__(self):
-        self.r = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
+        self.r = redis.Redis(
+            host=REDIS_HOST,
+            port=REDIS_PORT,
+            username=REDIS_USERNAME,
+            password=REDIS_PASSWORD,
+            decode_responses=True,
+        )
 
     def _zkey(self, entity_id: str, stream: str) -> str:
         return f"energy:ts:{entity_id}:{stream}"

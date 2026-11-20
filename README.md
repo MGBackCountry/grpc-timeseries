@@ -129,8 +129,15 @@ uv run scripts/local_client.py version
 
 The server reads these environment variables:
 
-- `REDIS_HOST` (default: `127.0.0.1`; Compose sets this to `redis` for the containerized server)
-- `REDIS_PORT` (default: `16379`; Compose sets this to `6379` for the containerized server)
+- `REDIS_HOST` (default: `127.0.0.1`; Compose sets this to point at the Redis
+  instance the server should use, e.g. a remote host such as `gmds1525.local`)
+- `REDIS_PORT` (default: `16379`; Compose sets this to `6379` for the
+  containerized/remote server)
+- `REDIS_USERNAME` (optional; set this if the Redis instance enforces ACL
+  authentication)
+- `REDIS_PASSWORD` (optional; set this if the Redis instance requires a
+  password, e.g. `HELLO must be called with the client already
+  authenticated` errors indicate this is required)
 - `GRPC_HOST` (default: `[::]`; the address the gRPC server binds to)
 - `GRPC_PORT` (default: `50051`)
 - `GRPC_SHUTDOWN_GRACE_SECONDS` (default: `5`; how long in-flight RPCs get to
