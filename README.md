@@ -2,6 +2,20 @@
 
 Small Python gRPC service for storing and querying energy time-series data in Redis.
 
+## What's New in 4.0.0
+
+**Version 4.0.0** introduces significant improvements for production deployments and authentication:
+
+- ✨ **Redis authentication support** - Connect to secured Redis instances with `REDIS_USERNAME` and `REDIS_PASSWORD` environment variables
+- 🗄️ **Remote Redis support** - Full support for connecting to Redis running on remote servers (e.g., Synology NAS) with ACL authentication
+- 🧪 **Comprehensive integration tests** - New real gRPC client/server integration test suite with realistic energy meter scenarios
+- 🐍 **Python 3.15 support** - Updated minimum Python version to 3.15
+- 📝 **Improved CLI arguments** - More meaningful argument names for better usability
+- 🏗️ **Enhanced server architecture** - Restructured configuration and client/server components
+
+**⚠️ Breaking Changes:**
+- The Redis database is now set on a new dedicated server configuration. If you're running 3.x with inline Redis configuration, you'll need to update your environment variables and potentially your Redis instance setup.
+
 Each data point is identified by:
 
 - `entity_id`
@@ -82,6 +96,26 @@ the protobuf bindings needed by the service. The Compose command starts only
 Redis; the Python gRPC server runs locally and connects to Redis through the
 published host port `16379`. The server listens on gRPC port `50051`.
 
+### Connect to a remote Redis instance (4.0.0+)
+
+To connect to a Redis instance running on a remote server (such as a Synology NAS or cloud Redis), set the environment variables in a `.env` file and pass them through `docker compose`:
+
+```bash
+# .env
+REDIS_HOST=gmds1525.local
+REDIS_PORT=6379
+REDIS_USERNAME=default
+REDIS_PASSWORD=your-secure-password
+```
+
+Then start the services:
+
+```bash
+docker compose up
+```
+
+The `.env` file is automatically loaded by Docker Compose and passed to the gRPC server container. See `docs/connect-remote-redis-gmds1525.md` for detailed setup instructions.
+
 ### Run a quick client call through the same entrypoint
 
 Use the same module entrypoint as a simple CLI client. Single-entry
@@ -134,10 +168,10 @@ The server reads these environment variables:
 - `REDIS_PORT` (default: `16379`; Compose sets this to `6379` for the
   containerized/remote server)
 - `REDIS_USERNAME` (optional; set this if the Redis instance enforces ACL
-  authentication)
+  authentication; **(new in 4.0.0)**)
 - `REDIS_PASSWORD` (optional; set this if the Redis instance requires a
   password, e.g. `HELLO must be called with the client already
-  authenticated` errors indicate this is required)
+  authenticated` errors indicate this is required; **(new in 4.0.0)**)
 - `GRPC_HOST` (default: `[::]`; the address the gRPC server binds to)
 - `GRPC_PORT` (default: `50051`)
 - `GRPC_SHUTDOWN_GRACE_SECONDS` (default: `5`; how long in-flight RPCs get to
