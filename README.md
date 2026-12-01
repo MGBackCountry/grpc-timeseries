@@ -226,7 +226,7 @@ docker compose up
 Build the Python service image:
 
 ```bash
-docker build -f docker/Dockerfile.python -t grpc-timeseries .
+docker build -f docker/Dockerfile -t grpc-timeseries .
 ```
 
 ## Notes on tests

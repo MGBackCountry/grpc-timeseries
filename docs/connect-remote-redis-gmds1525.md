@@ -25,9 +25,6 @@ runs in Docker on a separate host (`gmds1525`), reachable at
    - In `compose.yml`, remove (or comment out) the `redis` service and the
      `depends_on: redis` block under `grpc-timeseries`, since Redis now
      lives on `gmds1525`, not in this compose project.
-   - Keep `docker/Dockerfile.redis` only if it's still used elsewhere
-     (e.g. local dev without remote access); otherwise it becomes unused
-     for this flow.
 
 2. **Point configuration at the remote host.**
    - Update `compose.yml`'s `grpc-timeseries.environment` to:
