@@ -86,15 +86,19 @@ Range queries read timestamps from the sorted set and then fetch matching values
 ```bash
 uv sync
 make gen-protos
-docker compose up -d redis
+docker run -d --name grpc-timeseries-redis -p 127.0.0.1:16379:6379 redis:7
 uv run grpc-timeseries serve
 ```
 
 `uv sync` installs the project into its virtual environment and makes the
 `grpc-timeseries` command available through `uv run`. `make gen-protos` creates
-the protobuf bindings needed by the service. The Compose command starts only
-Redis; the Python gRPC server runs locally and connects to Redis through the
-published host port `16379`. The server listens on gRPC port `50051`.
+the protobuf bindings needed by the service. The Docker command starts a
+standalone Redis container; the Python gRPC server runs locally and connects
+to its published host port `16379` by default. Ensure any existing `REDIS_HOST`,
+`REDIS_PORT`, `REDIS_USERNAME`, and `REDIS_PASSWORD` environment variables
+match this local instance. The server listens on gRPC port `50051`.
+This container has no persistent volume; remove it with
+`docker rm -f grpc-timeseries-redis` when finished.
 
 ### Connect to a remote Redis instance (4.0.0+)
 
@@ -211,17 +215,17 @@ make test-one TEST=tests/test_server_integration.py::test_query_range_applies_li
 
 ## Docker
 
-Start only Redis for the local-install workflow above:
-
-```bash
-docker compose up -d redis
-```
-
-To run both Redis and the gRPC server in Docker instead:
+Compose starts only the gRPC server, not Redis. Configure a reachable Redis
+instance as described in [Connect to a remote Redis instance](#connect-to-a-remote-redis-instance-400)
+before starting it:
 
 ```bash
 docker compose up
 ```
+
+The standalone local Redis container described above is bound to the host's
+loopback interface; it is not reachable through `localhost` inside the gRPC
+container.
 
 Build the Python service image:
 
