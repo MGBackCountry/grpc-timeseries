@@ -10,7 +10,7 @@
 - Run Redis store tests with `uv run pytest tests/test_redis_store.py`.
 - Run a single test with `uv run pytest tests/test_server_integration.py::test_query_range_applies_limit`.
 - Start the full Redis + gRPC stack with `docker compose up`.
-- Build the container image with `docker build -f docker/Dockerfile.python -t grpc-timeseries .`.
+- Build the container image with `docker build -f docker/Dockerfile -t grpc-timeseries .`.
 
 There is no dedicated lint or type-check command configured in `pyproject.toml` or `Makefile`.
 

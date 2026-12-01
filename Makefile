@@ -14,7 +14,7 @@ PROTO_FILES := $(wildcard $(PROTO_DIR)/*.proto)
 
 # Docker
 DOCKER_IMAGE := grpc-timeseries
-DOCKERFILE := docker/Dockerfile.python
+DOCKERFILE := docker/Dockerfile
 
 .PHONY: help install gen-protos run dev watch clean \
         test test-server test-grpc test-one \

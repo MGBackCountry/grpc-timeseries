@@ -2,6 +2,20 @@
 
 Small Python gRPC service for storing and querying energy time-series data in Redis.
 
+## What's New in 4.0.0
+
+**Version 4.0.0** introduces significant improvements for production deployments and authentication:
+
+- ✨ **Redis authentication support** - Connect to secured Redis instances with `REDIS_USERNAME` and `REDIS_PASSWORD` environment variables
+- 🗄️ **Remote Redis support** - Full support for connecting to Redis running on remote servers (e.g., Synology NAS) with ACL authentication
+- 🧪 **Comprehensive integration tests** - New real gRPC client/server integration test suite with realistic energy meter scenarios
+- 🐍 **Python 3.15 support** - Updated minimum Python version to 3.15
+- 📝 **Improved CLI arguments** - More meaningful argument names for better usability
+- 🏗️ **Enhanced server architecture** - Restructured configuration and client/server components
+
+**⚠️ Breaking Changes:**
+- The Redis database is now set on a new dedicated server configuration. If you're running 3.x with inline Redis configuration, you'll need to update your environment variables and potentially your Redis instance setup.
+
 Each data point is identified by:
 
 - `entity_id`
@@ -72,15 +86,39 @@ Range queries read timestamps from the sorted set and then fetch matching values
 ```bash
 uv sync
 make gen-protos
-docker compose up -d redis
+docker run -d --name grpc-timeseries-redis -p 127.0.0.1:16379:6379 redis:7
 uv run grpc-timeseries serve
 ```
 
 `uv sync` installs the project into its virtual environment and makes the
 `grpc-timeseries` command available through `uv run`. `make gen-protos` creates
-the protobuf bindings needed by the service. The Compose command starts only
-Redis; the Python gRPC server runs locally and connects to Redis through the
-published host port `16379`. The server listens on gRPC port `50051`.
+the protobuf bindings needed by the service. The Docker command starts a
+standalone Redis container; the Python gRPC server runs locally and connects
+to its published host port `16379` by default. Ensure any existing `REDIS_HOST`,
+`REDIS_PORT`, `REDIS_USERNAME`, and `REDIS_PASSWORD` environment variables
+match this local instance. The server listens on gRPC port `50051`.
+This container has no persistent volume; remove it with
+`docker rm -f grpc-timeseries-redis` when finished.
+
+### Connect to a remote Redis instance (4.0.0+)
+
+To connect to a Redis instance running on a remote server (such as a Synology NAS or cloud Redis), set the environment variables in a `.env` file and pass them through `docker compose`:
+
+```bash
+# .env
+REDIS_HOST=gmds1525.local
+REDIS_PORT=6379
+REDIS_USERNAME=default
+REDIS_PASSWORD=your-secure-password
+```
+
+Then start the services:
+
+```bash
+docker compose up
+```
+
+The `.env` file is automatically loaded by Docker Compose and passed to the gRPC server container. See `docs/connect-remote-redis-gmds1525.md` for detailed setup instructions.
 
 ### Run a quick client call through the same entrypoint
 
@@ -129,8 +167,15 @@ uv run scripts/local_client.py version
 
 The server reads these environment variables:
 
-- `REDIS_HOST` (default: `127.0.0.1`; Compose sets this to `redis` for the containerized server)
-- `REDIS_PORT` (default: `16379`; Compose sets this to `6379` for the containerized server)
+- `REDIS_HOST` (default: `127.0.0.1`; Compose sets this to point at the Redis
+  instance the server should use, e.g. a remote host such as `gmds1525.local`)
+- `REDIS_PORT` (default: `16379`; Compose sets this to `6379` for the
+  containerized/remote server)
+- `REDIS_USERNAME` (optional; set this if the Redis instance enforces ACL
+  authentication; **(new in 4.0.0)**)
+- `REDIS_PASSWORD` (optional; set this if the Redis instance requires a
+  password, e.g. `HELLO must be called with the client already
+  authenticated` errors indicate this is required; **(new in 4.0.0)**)
 - `GRPC_HOST` (default: `[::]`; the address the gRPC server binds to)
 - `GRPC_PORT` (default: `50051`)
 - `GRPC_SHUTDOWN_GRACE_SECONDS` (default: `5`; how long in-flight RPCs get to
@@ -170,22 +215,22 @@ make test-one TEST=tests/test_server_integration.py::test_query_range_applies_li
 
 ## Docker
 
-Start only Redis for the local-install workflow above:
-
-```bash
-docker compose up -d redis
-```
-
-To run both Redis and the gRPC server in Docker instead:
+Compose starts only the gRPC server, not Redis. Configure a reachable Redis
+instance as described in [Connect to a remote Redis instance](#connect-to-a-remote-redis-instance-400)
+before starting it:
 
 ```bash
 docker compose up
 ```
 
+The standalone local Redis container described above is bound to the host's
+loopback interface; it is not reachable through `localhost` inside the gRPC
+container.
+
 Build the Python service image:
 
 ```bash
-docker build -f docker/Dockerfile.python -t grpc-timeseries .
+docker build -f docker/Dockerfile -t grpc-timeseries .
 ```
 
 ## Notes on tests
