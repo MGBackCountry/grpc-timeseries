@@ -6,7 +6,7 @@ services:
     ports:
       - "50051:50051"
     environment:
-      - REDIS_HOST=${REDIS_HOST:-localhost}
+      - REDIS_HOST=${REDIS_HOST:?Set REDIS_HOST to a reachable Redis server}
       - REDIS_PORT=${REDIS_PORT:-6379}
       - REDIS_USERNAME=${REDIS_USERNAME:-}
       - REDIS_PASSWORD=${REDIS_PASSWORD:-}
