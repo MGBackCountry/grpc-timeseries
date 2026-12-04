@@ -55,5 +55,5 @@ COPY --from=builder /usr/local /usr/local
 # Set Python to run in unbuffered mode for better logging
 ENV PYTHONUNBUFFERED=1
 
-# Run the installed CLI
-CMD ["grpc-timeseries", "serve"]
+# Run the dedicated server-only entrypoint (never imports client CLI code)
+CMD ["grpc-timeseries-server"]

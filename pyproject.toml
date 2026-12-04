@@ -1,6 +1,6 @@
 [project]
 name = "grpc-timeseries"
-version = "4.0.1"
+version = "5.0.0"
 description = "gRPC time-series service backed by Redis"
 readme = "README.md"
 requires-python = ">=3.15"
@@ -32,7 +32,9 @@ constraint-dependencies = [
 package = true
 
 [project.scripts]
-grpc-timeseries = "grpc_timeseries.server:serve"
+grpc-timeseries = "grpc_timeseries.cli:main"
+grpc-timeseries-server = "grpc_timeseries.server.cli:main"
+grpc-timeseries-client = "grpc_timeseries.client.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
@@ -43,5 +45,5 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
-addopts = "-v -s"
+addopts = "-v -s -p no:anyio"
 pythonpath = ["src", "src/grpc_timeseries/generated"]
