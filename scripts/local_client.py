@@ -7,7 +7,7 @@ from pathlib import Path
 
 def main() -> int:
     forwarded_args = sys.argv[1:]
-    modules = {"serve", "get", "set", "update", "delete", "query", "version"}
+    modules = {"get", "set", "update", "delete", "query", "version"}
     options_with_values = {
         "--server-address",
         "--entity-id",
@@ -39,7 +39,7 @@ def main() -> int:
         "exec",
         "-T",
         "grpc-timeseries",
-        "grpc-timeseries",
+        "grpc-timeseries-client",
         *forwarded_args,
     ]
     return subprocess.call(command, cwd=repo_root)
