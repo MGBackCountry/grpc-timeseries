@@ -106,6 +106,35 @@ match this local instance. The server listens on gRPC port `50051`.
 This container has no persistent volume; remove it with
 `docker rm -f grpc-timeseries-redis` when finished.
 
+### Run both Redis and the gRPC server in Docker
+
+The workflow above runs the gRPC server locally with `uv run` and only Redis in
+Docker. To run the server itself from `docker/Dockerfile` as well, put both
+containers on a shared Docker network so the server can reach Redis by
+container name:
+
+```bash
+docker build -f docker/Dockerfile -t grpc-timeseries .
+docker network create grpc-timeseries-net
+docker run -d --name grpc-timeseries-redis \
+  --network grpc-timeseries-net \
+  redis:8
+docker run -d --name grpc-timeseries \
+  --network grpc-timeseries-net \
+  -e REDIS_HOST=grpc-timeseries-redis \
+  -e REDIS_PORT=6379 \
+  -p 50051:50051 \
+  grpc-timeseries
+```
+
+`REDIS_PORT` is `6379` here (Redis's port inside the container network), not
+the host-mapped `16379` used in the local-dev workflow above, since both
+containers communicate over `grpc-timeseries-net` rather than through
+published host ports. Remove both containers and the network with
+`docker rm -f grpc-timeseries grpc-timeseries-redis && docker network rm grpc-timeseries-net`
+when finished. Alternatively, use `docker compose up` (see
+[Docker](#docker) below), which wires this up automatically.
+
 ### Connect to a remote Redis instance (4.0.0+)
 
 To connect to a Redis instance running on a remote server (such as a Synology NAS or cloud Redis), set the environment variables in a `.env` file and pass them through `docker compose`:
