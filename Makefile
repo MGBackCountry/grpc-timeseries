@@ -4,7 +4,8 @@ SHELL := /bin/bash
 # Core settings
 UV := uv
 PYTHON := python
-MODULE := grpc_timeseries.server
+MODULE_SERVER := grpc_timeseries-server
+MODULE_CLIENT := grpc_timeseries-client
 
 # Paths
 SRC_DIR := src
@@ -12,6 +13,15 @@ PROTO_DIR := protos
 GEN_DIR := src/grpc_timeseries/generated
 STAMP := $(GEN_DIR)/.protos.stamp
 PROTO_FILES := $(wildcard $(PROTO_DIR)/*.proto)
+PYTHON_PATH := $(SRC_DIR):$(GEN_DIR)
+
+# Runtime configuration (defaults match src/grpc_timeseries/config.py)
+REDIS_HOST ?= 127.0.0.1
+REDIS_PORT ?= 6379
+REDIS_USERNAME ?=
+REDIS_PASSWORD ?=
+GRPC_PORT ?= 50051
+GRPC_HOST ?= [::]
 
 # Docker
 DOCKER_IMAGE := grpc-timeseries
@@ -23,18 +33,18 @@ DOCKERFILE := docker/Dockerfile
 
 help:
 	@echo "Available targets:"
-	@echo "  install       Install deps with uv"
-	@echo "  gen-protos    Regenerate protobuf/grpc bindings when .proto files changed"
-	@echo "  run           Run the gRPC server"
-	@echo "  dev           Regenerate protos, then run server"
-	@echo "  watch         Watch protos/ and regenerate on change (requires watchfiles)"
-	@echo "  clean         Remove generated protobuf outputs (keeps __init__.py)"
-	@echo "  test          Run full pytest suite"
-	@echo "  test-server   Run lightweight servicer tests"
-	@echo "  test-grpc     Run gRPC integration tests"
-	@echo "  test-one      Run one test via TEST=path::test_name"
-	@echo "  docker-build  Build python service image"
-	@echo "  docker-run    Start Redis + gRPC stack via compose"
+	@echo "  install             Install deps with uv"
+	@echo "  gen-protos          Regenerate protobuf/grpc bindings when .proto files changed"
+	@echo "  start-local-server  Run the gRPC server"
+	@echo "  dev                 Regenerate protos, then run server"
+	@echo "  watch               Watch pv regenerate on change (requires watchfiles)"
+	@echo "  clean               Remove generated protobuf outputs (keeps __init__.py)"
+	@echo "  test                Run full pytest suite"
+	@echo "  test-server         Run lightweight servicer tests"
+	@echo "  test-grpc           Run gRPC integration tests"
+	@echo "  test-one            Run one test via TEST=path::test_name"
+	@echo "  docker-build        Build python service image"
+	@echo "  docker-run          Start Redis + gRPC stack via compose"
 
 install:
 	$(UV) sync
@@ -51,10 +61,16 @@ $(STAMP): $(PROTO_FILES)
 		$(PROTO_DIR)/*.proto
 	@touch $(STAMP)
 
-run:
-	PYTHONPATH=$(SRC_DIR):$(GEN_DIR) $(UV) run $(PYTHON) -m $(MODULE)
+start-local-server:
+	export PYTHONPATH=$(PYTHON_PATH) \
+		REDIS_HOST=$(REDIS_HOST) REDIS_PORT=$(REDIS_PORT) \
+		REDIS_USERNAME=$(REDIS_USERNAME) REDIS_PASSWORD=$(REDIS_PASSWORD) \
+		GRPC_PORT=$(GRPC_PORT) GRPC_HOST=$(GRPC_HOST) && \
+	docker run -d --name grpc-timeseries-redis \
+		-p $(REDIS_HOST):$(REDIS_PORT):$(REDIS_PORT) redis:8 && \
+    nohup $(UV) run $(PYTHON) -m $(MODULE_SERVER) &
 
-dev: gen-protos run
+dev: gen-protos start-local-server
 
 watch:
 	$(UV) run watchfiles --filter python 'make gen-protos' $(PROTO_DIR)
