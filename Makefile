@@ -7,6 +7,7 @@ PYTHON := python
 MODULE := grpc_timeseries.server
 
 # Paths
+SRC_DIR := src
 PROTO_DIR := protos
 GEN_DIR := src/grpc_timeseries/generated
 STAMP := $(GEN_DIR)/.protos.stamp
@@ -51,7 +52,7 @@ $(STAMP): $(PROTO_FILES)
 	@touch $(STAMP)
 
 run:
-	PYTHONPATH=$(SRC_DIR) $(UV) run $(PYTHON) -m $(MODULE)
+	PYTHONPATH=$(SRC_DIR):$(GEN_DIR) $(UV) run $(PYTHON) -m $(MODULE)
 
 dev: gen-protos run
 
