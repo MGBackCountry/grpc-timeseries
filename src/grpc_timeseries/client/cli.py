@@ -1,3 +1,11 @@
+"""gRPC client CLI for the TimeSeries service.
+
+This module owns everything needed to talk to a running TimeSeries gRPC
+server from the command line (get/set/update/delete/query/version). It has
+no knowledge of the server implementation; it only depends on the generated
+stubs and the shared ``APP_VERSION`` constant.
+"""
+
 import argparse
 import sys
 from datetime import UTC, datetime
@@ -9,9 +17,12 @@ from google.protobuf.timestamp_pb2 import Timestamp
 
 from .. import __version__
 from ..generated import timeseries_pb2, timeseries_pb2_grpc
-from ..service.timeseries_store import APP_VERSION
+
+APP_VERSION = __version__
 
 NETHERLANDS_TZ = ZoneInfo("Europe/Amsterdam")
+
+CLIENT_MODULES = ("get", "set", "update", "delete", "query", "version")
 
 
 def _timestamp_to_milliseconds(timestamp: Timestamp) -> int:
@@ -182,7 +193,8 @@ def _run_client_module(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser()
+    """Build the argument parser for the standalone client CLI."""
+    parser = argparse.ArgumentParser(prog="grpc-timeseries-client")
     parser.add_argument("--version", action="store_true",
                         help="Show the version of the client")
     parser.add_argument("--server-address", default="localhost:50051",
@@ -194,11 +206,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--timestamp", type=_parse_datetime,
                         default=_parse_datetime("2024-08-30T05:20:00Z"),
                         help="ISO 8601 datetime with timezone for get, set, update, or delete modules")
-    parser.add_argument("module", choices=["serve", "get", "set", "update", "delete", "query", "version"],
-                        nargs="?", default="serve",
-                        help="Module to run (serve, get, set, update, delete, query, version)")
+    parser.add_argument("module", choices=CLIENT_MODULES,
+                        nargs="?", default="version",
+                        help="Module to run (get, set, update, delete, query, version)")
     parser.add_argument("--point-value", type=float, help="Value for set or update module")
-    parser.add_argument("--start", type=_parse_datetime, 
+    parser.add_argument("--start", type=_parse_datetime,
                         help="ISO 8601 start datetime with timezone for query module")
     parser.add_argument("--end", type=_parse_datetime,
                         help="ISO 8601 end datetime with timezone for query module")
@@ -207,8 +219,17 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    if args.version:
+        print(APP_VERSION)
+        return 0
+    return _run_client_module(args)
+
+
 __all__ = [
     "APP_VERSION",
+    "CLIENT_MODULES",
     "__version__",
     "_build_entry",
     "_client_build_entry",
@@ -220,4 +241,5 @@ __all__ = [
     "_timestamp_from_milliseconds",
     "_timestamp_to_milliseconds",
     "build_parser",
+    "main",
 ]

@@ -156,6 +156,22 @@ uv run python -m grpc_timeseries query --entity-id entity-1234 --series-key cons
 uv run python -m grpc_timeseries version
 ```
 
+### Dedicated server and client entrypoints
+
+The server and client implementations live in separate packages
+(`grpc_timeseries.server` and `grpc_timeseries.client`) and can be run
+independently of the unified `grpc-timeseries` CLI above:
+
+```bash
+# Server only (never imports client code)
+uv run grpc-timeseries-server
+uv run python -m grpc_timeseries.server
+
+# Client only
+uv run grpc-timeseries-client get --entity-id entity-1234 --series-key consumed_kwh --timestamp 2024-08-30T05:20:00Z
+uv run python -m grpc_timeseries.client version
+```
+
 `scripts/local_client.py` is a compatibility wrapper that executes the installed
 `grpc-timeseries` CLI in the running `grpc-timeseries` Compose container. It does not require
 generated protobuf bindings on the host:

@@ -1,3 +1,9 @@
+"""gRPC server process for the TimeSeries service.
+
+This module owns starting/stopping the gRPC server, health-check
+registration, and signal handling. It has no knowledge of the client CLI.
+"""
+
 import argparse
 import logging
 import os
@@ -11,23 +17,12 @@ import grpc
 from google.protobuf import empty_pb2
 from google.protobuf.timestamp_pb2 import Timestamp
 
-from . import __version__
-from .cli.client import (
-    _build_entry,
-    _client_build_entry,
-    _format_timestamp,
-    _format_timestamp_ms,
-    _parse_datetime,
-    _run_client_module,
-    _timestamp_from_datetime,
-    _timestamp_from_milliseconds,
-    _timestamp_to_milliseconds,
-    build_parser,
-)
-from .config import GRPC_HOST, GRPC_PORT
-from .generated import timeseries_pb2, timeseries_pb2_grpc
-from .service.timeseries_store import APP_VERSION, TimeSeriesServicer, Point, TimeSeriesStore
-from .store.redis_time_series_store import PointConflictError, RedisStoreDriftError, RedisTimeSeriesStore
+from .. import __version__
+from ..config import GRPC_HOST, GRPC_PORT
+from ..generated import timeseries_pb2, timeseries_pb2_grpc
+from ..service.timeseries_store import APP_VERSION, TimeSeriesServicer, Point, TimeSeriesStore
+from ..store.redis_time_series_store import PointConflictError, RedisStoreDriftError, RedisTimeSeriesStore
+from .cli import build_parser
 
 OutFn = Callable[[str], Any]
 DEFAULT_MAX_WORKERS = 10
@@ -121,10 +116,6 @@ def serve(
         out(APP_VERSION)
         return 0
 
-    module = getattr(args, "module", "serve")
-    if module in {"get", "set", "update", "delete", "query", "version"}:
-        return _run_client_module(args, out=out)
-
     if not logging.getLogger().handlers:
         logging.basicConfig(
             level=os.getenv("LOG_LEVEL", "INFO"),
@@ -168,16 +159,10 @@ __all__ = [
     "TimeSeriesStore",
     "Timestamp",
     "__version__",
-    "_build_entry",
-    "_client_build_entry",
     "_default_grpc_server_factory",
-    "_format_timestamp",
-    "_format_timestamp_ms",
-    "_parse_datetime",
-    "_run_client_module",
-    "_timestamp_from_datetime",
-    "_timestamp_from_milliseconds",
-    "_timestamp_to_milliseconds",
+    "_install_signal_handlers",
+    "_mark_health_not_serving",
+    "_register_health_service",
     "build_parser",
     "empty_pb2",
     "timeseries_pb2",
@@ -185,4 +170,3 @@ __all__ = [
     "grpc",
     "serve",
 ]
-
