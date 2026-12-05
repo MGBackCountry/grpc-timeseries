@@ -17,7 +17,8 @@ from google.protobuf.timestamp_pb2 import Timestamp
 
 from .. import __version__
 from ..generated import timeseries_pb2, timeseries_pb2_grpc
-from ..service.timeseries_store import APP_VERSION
+
+APP_VERSION = __version__
 
 NETHERLANDS_TZ = ZoneInfo("Europe/Amsterdam")
 
