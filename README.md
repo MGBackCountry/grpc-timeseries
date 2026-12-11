@@ -2,18 +2,19 @@
 
 Small Python gRPC service for storing and querying energy time-series data in Redis.
 
-## What's New in 4.0.0
+## What's New in 5.1.0
 
-**Version 4.0.0** introduces significant improvements for production deployments and authentication:
+**Version 5.1.0** removes the legacy unified CLI in favor of the dedicated server/client entrypoints:
 
-- ✨ **Redis authentication support** - Connect to secured Redis instances with `REDIS_USERNAME` and `REDIS_PASSWORD` environment variables
-- 🗄️ **Remote Redis support** - Full support for connecting to Redis running on remote servers (e.g., Synology NAS) with ACL authentication
-- 🧪 **Comprehensive integration tests** - New real gRPC client/server integration test suite with realistic energy meter scenarios
-- 🐍 **Python 3.15 support** - Updated minimum Python version to 3.15
-- 📝 **Improved CLI arguments** - More meaningful argument names for better usability
-- 🏗️ **Enhanced server architecture** - Restructured configuration and client/server components
+- 🧹 **Removed the obsolete unified `grpc_timeseries` CLI** - `uv run python -m grpc_timeseries ...` and its `cli.py`/`__main__.py` are gone; use `grpc-timeseries-server` and `grpc-timeseries-client` instead
+
+**Version 5.0.0** split the service into dedicated server and client packages:
+
+- 🏗️ **Server/client split** - Server and client implementations now live in separate packages (`grpc_timeseries.server` and `grpc_timeseries.client`) with their own entrypoints, `grpc-timeseries-server` and `grpc-timeseries-client`
+- 🔌 **Decoupled client from server store** - The client no longer imports server-side storage code
 
 **⚠️ Breaking Changes:**
+- The unified `grpc-timeseries`/`python -m grpc_timeseries` CLI no longer exists. Use `grpc-timeseries-server` (or `python -m grpc_timeseries.server`) and `grpc-timeseries-client` (or `python -m grpc_timeseries.client`) instead.
 - The Redis database is now set on a new dedicated server configuration. If you're running 3.x with inline Redis configuration, you'll need to update your environment variables and potentially your Redis instance setup.
 
 Each data point is identified by:
@@ -72,8 +73,9 @@ Range queries read timestamps from the sorted set and then fetch matching values
 | Path | Purpose |
 | --- | --- |
 | `protos/timeseries.proto` | gRPC and protobuf contract |
-| `src/grpc_timeseries/server.py` | gRPC servicer and server startup |
-| `src/grpc_timeseries/redis_store.py` | Redis-backed time-series storage |
+| `src/grpc_timeseries/server/` | gRPC servicer, server startup, and server CLI |
+| `src/grpc_timeseries/client/` | gRPC client and client CLI |
+| `src/grpc_timeseries/store/redis_time_series_store.py` | Redis-backed time-series storage |
 | `src/grpc_timeseries/generated/` | generated protobuf/gRPC bindings |
 | `tests/test_server_integration.py` | fast servicer tests using a fake store |
 | `tests/test_grpc_client_integration.py` | real gRPC client/server integration tests |
@@ -83,15 +85,19 @@ Range queries read timestamps from the sorted set and then fetch matching values
 
 ### Install the package and run it with Redis in Docker
 
+**Prerequisite:** the server defaults to connecting to Redis at `127.0.0.1:16379`, so this
+workflow only works once a local Redis container publishing port `16379:6379` is running.
+Start it before running the server, and keep it running for as long as you use this workflow.
+
 ```bash
 uv sync
 make gen-protos
-docker run -d --name grpc-timeseries-redis -p 127.0.0.1:16379:6379 redis:7
-uv run grpc-timeseries serve
+docker run -d --name grpc-timeseries-redis -p 127.0.0.1:16379:6379 redis:8
+uv run grpc-timeseries-server
 ```
 
 `uv sync` installs the project into its virtual environment and makes the
-`grpc-timeseries` command available through `uv run`. `make gen-protos` creates
+`grpc-timeseries-server` command available through `uv run`. `make gen-protos` creates
 the protobuf bindings needed by the service. The Docker command starts a
 standalone Redis container; the Python gRPC server runs locally and connects
 to its published host port `16379` by default. Ensure any existing `REDIS_HOST`,
@@ -99,6 +105,35 @@ to its published host port `16379` by default. Ensure any existing `REDIS_HOST`,
 match this local instance. The server listens on gRPC port `50051`.
 This container has no persistent volume; remove it with
 `docker rm -f grpc-timeseries-redis` when finished.
+
+### Run both Redis and the gRPC server in Docker
+
+The workflow above runs the gRPC server locally with `uv run` and only Redis in
+Docker. To run the server itself from `docker/Dockerfile` as well, put both
+containers on a shared Docker network so the server can reach Redis by
+container name:
+
+```bash
+docker build -f docker/Dockerfile -t grpc-timeseries .
+docker network create grpc-timeseries-net
+docker run -d --name grpc-timeseries-redis \
+  --network grpc-timeseries-net \
+  redis:8
+docker run -d --name grpc-timeseries \
+  --network grpc-timeseries-net \
+  -e REDIS_HOST=grpc-timeseries-redis \
+  -e REDIS_PORT=6379 \
+  -p 50051:50051 \
+  grpc-timeseries
+```
+
+`REDIS_PORT` is `6379` here (Redis's port inside the container network), not
+the host-mapped `16379` used in the local-dev workflow above, since both
+containers communicate over `grpc-timeseries-net` rather than through
+published host ports. Remove both containers and the network with
+`docker rm -f grpc-timeseries grpc-timeseries-redis && docker network rm grpc-timeseries-net`
+when finished. Alternatively, use `docker compose up` (see
+[Docker](#docker) below), which wires this up automatically.
 
 ### Connect to a remote Redis instance (4.0.0+)
 
@@ -120,61 +155,58 @@ docker compose up
 
 The `.env` file is automatically loaded by Docker Compose and passed to the gRPC server container. See `docs/connect-remote-redis-gmds1525.md` for detailed setup instructions.
 
-### Run a quick client call through the same entrypoint
-
-Use the same module entrypoint as a simple CLI client. Single-entry
-module accept `--timestamp`, and range queries accept `--start` and `--end`, as ISO 8601
-datetimes with a timezone.
-
-#### Get a single entry
-```bash
-uv run python -m grpc_timeseries get --entity-id entity-1234 --series-key consumed_kwh --timestamp 2024-08-30T05:20:00Z
-```
-
-#### Set a new entry
-```bash
-uv run python -m grpc_timeseries set --entity-id entity-1234 --series-key consumed_kwh --timestamp 2024-08-30T05:20:00Z --point-value 12.5
-```
-
-#### Update an existing entry
-```bash
-uv run python -m grpc_timeseries update --entity-id entity-1234 --series-key consumed_kwh --timestamp 2024-08-30T05:20:00Z --point-value 18.75
-```
-
-#### Delete an entry
-```bash
-uv run python -m grpc_timeseries delete --entity-id entity-1234 --series-key consumed_kwh --timestamp 2024-08-30T05:20:00Z
-```
-
-#### Query a range of entries
-```bash
-uv run python -m grpc_timeseries query --entity-id entity-1234 --series-key consumed_kwh --start 2024-08-30T05:20:00Z --end 2024-08-31T05:20:00Z --limit 10
-```
-
-#### Get server version
-```bash
-uv run python -m grpc_timeseries version
-```
-
 ### Dedicated server and client entrypoints
 
 The server and client implementations live in separate packages
-(`grpc_timeseries.server` and `grpc_timeseries.client`) and can be run
-independently of the unified `grpc-timeseries` CLI above:
+(`grpc_timeseries.server` and `grpc_timeseries.client`), each with its own CLI.
+Single-entry commands accept `--timestamp`, and range queries accept `--start`
+and `--end`, as ISO 8601 datetimes with a timezone.
 
 ```bash
 # Server only (never imports client code)
 uv run grpc-timeseries-server
 uv run python -m grpc_timeseries.server
+```
 
-# Client only
+#### Get a single entry
+```bash
 uv run grpc-timeseries-client get --entity-id entity-1234 --series-key consumed_kwh --timestamp 2024-08-30T05:20:00Z
+```
+
+#### Set a new entry
+```bash
+uv run grpc-timeseries-client set --entity-id entity-1234 --series-key consumed_kwh --timestamp 2024-08-30T05:20:00Z --point-value 12.5
+```
+
+#### Update an existing entry
+```bash
+uv run grpc-timeseries-client update --entity-id entity-1234 --series-key consumed_kwh --timestamp 2024-08-30T05:20:00Z --point-value 18.75
+```
+
+#### Delete an entry
+```bash
+uv run grpc-timeseries-client delete --entity-id entity-1234 --series-key consumed_kwh --timestamp 2024-08-30T05:20:00Z
+```
+
+#### Query a range of entries
+```bash
+uv run grpc-timeseries-client query --entity-id entity-1234 --series-key consumed_kwh --start 2024-08-30T05:20:00Z --end 2024-08-31T05:20:00Z --limit 10
+```
+
+#### Get client version
+```bash
+uv run grpc-timeseries-client version
+```
+
+Or with the module entrypoint:
+
+```bash
 uv run python -m grpc_timeseries.client version
 ```
 
 `scripts/local_client.py` is a compatibility wrapper that executes the installed
-`grpc-timeseries` CLI in the running `grpc-timeseries` Compose container. It does not require
-generated protobuf bindings on the host:
+`grpc-timeseries-client` CLI in the running `grpc-timeseries` Compose container. It does not
+require generated protobuf bindings on the host:
 
 ```bash
 docker compose up -d
@@ -233,6 +265,7 @@ make test-one TEST=tests/test_server_integration.py::test_query_range_applies_li
 
 Compose starts only the gRPC server, not Redis. Configure a reachable Redis
 instance as described in [Connect to a remote Redis instance](#connect-to-a-remote-redis-instance-400)
+before starting it
 before starting it:
 
 ```bash
