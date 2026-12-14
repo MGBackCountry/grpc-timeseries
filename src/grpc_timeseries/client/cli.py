@@ -20,50 +20,13 @@ from ..generated import timeseries_pb2, timeseries_pb2_grpc
 
 APP_VERSION = __version__
 
-NETHERLANDS_TZ = ZoneInfo("Europe/Amsterdam")
-
 CLIENT_MODULES = ("get", "set", "update", "delete", "query", "version")
 
 
-def _timestamp_to_milliseconds(timestamp: Timestamp) -> int:
-    return timestamp.seconds * 1_000 + timestamp.nanos // 1_000_000
-
-
-def _timestamp_from_milliseconds(timestamp_ms: int) -> Timestamp:
-    seconds, milliseconds = divmod(timestamp_ms, 1_000)
-    protobuf_timestamp = Timestamp()
-    protobuf_timestamp.seconds = seconds
-    protobuf_timestamp.nanos = milliseconds * 1_000_000
-    return protobuf_timestamp
-
-
-def _parse_datetime(value: str) -> datetime:
-    normalized_value = f"{value[:-1]}+00:00" if value.endswith("Z") else value
-    try:
-        timestamp = datetime.fromisoformat(normalized_value)
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError(
-            "must be an ISO 8601 datetime such as 2024-01-15T10:30:00Z"
-        ) from exc
-    if timestamp.tzinfo is None:
-        raise argparse.ArgumentTypeError("must include a timezone, such as Z")
-    return timestamp.astimezone(UTC)
-
-
-def _timestamp_from_datetime(timestamp: datetime) -> Timestamp:
-    protobuf_timestamp = Timestamp()
-    protobuf_timestamp.FromDatetime(timestamp)
-    return protobuf_timestamp
-
-
-def _format_timestamp(timestamp: Timestamp) -> str:
-    return timestamp.ToDatetime(tzinfo=UTC).isoformat().replace("+00:00", "Z")
-
-
-def _format_timestamp_ms(timestamp_ms: int) -> str:
-    return datetime.fromtimestamp(timestamp_ms / 1_000, tz=UTC).astimezone(NETHERLANDS_TZ).strftime(
-        "%Y-%m-%d %H:%M:%S %Z"
-    )
+def _timestamp_from_ms(timestamp_ms: int) -> Timestamp:
+    timestamp = Timestamp()
+    timestamp.FromMilliseconds(timestamp_ms)
+    return timestamp
 
 
 def _build_entry(entity_id: str, stream: str, timestamp_ms: int, value: float) -> timeseries_pb2.Entry:
@@ -71,7 +34,7 @@ def _build_entry(entity_id: str, stream: str, timestamp_ms: int, value: float) -
         key=timeseries_pb2.EntryKey(
             entity_id=entity_id,
             stream=stream,
-            timestamp_ms=_timestamp_from_milliseconds(timestamp_ms),
+            timestamp_ms=_timestamp_from_ms(timestamp_ms),
         ),
         value=value,
     )
@@ -82,7 +45,7 @@ def _client_build_entry(args: argparse.Namespace) -> timeseries_pb2.Entry:
         key=timeseries_pb2.EntryKey(
             entity_id=args.entity_id,
             stream=args.series_key,
-            timestamp_ms=_timestamp_from_datetime(args.timestamp),
+            timestamp_ms=_timestamp_from_ms(args.timestamp),
         ),
         value=args.point_value,
     )
@@ -105,7 +68,7 @@ def _run_client_module(
                             key=timeseries_pb2.EntryKey(
                                 entity_id=args.entity_id,
                                 stream=args.series_key,
-                                timestamp_ms=_timestamp_from_datetime(args.timestamp),
+                                timestamp_ms=_timestamp_from_ms(args.timestamp),
                             )
                         )
                     )
@@ -115,7 +78,7 @@ def _run_client_module(
                             "Entry:"
                             f" entity_id={get_reply.entry.key.entity_id}"
                             f" stream={get_reply.entry.key.stream}"
-                            f" timestamp={_format_timestamp(get_reply.entry.key.timestamp_ms)}"
+                            f" timestamp={get_reply.entry.key.timestamp_ms}"
                             f" value={get_reply.entry.value}"
                         )
                     return 0
@@ -146,7 +109,7 @@ def _run_client_module(
                             key=timeseries_pb2.EntryKey(
                                 entity_id=args.entity_id,
                                 stream=args.series_key,
-                                timestamp_ms=_timestamp_from_datetime(args.timestamp),
+                                timestamp_ms=_timestamp_from_ms(args.timestamp),
                             )
                         )
                     )
@@ -164,14 +127,14 @@ def _run_client_module(
                         timeseries_pb2.QueryRangeRequest(
                             entity_id=args.entity_id,
                             stream=args.series_key,
-                            start_ms=_timestamp_to_milliseconds(_timestamp_from_datetime(start)),
-                            end_ms=_timestamp_to_milliseconds(_timestamp_from_datetime(end)),
+                            start_ms=start,
+                            end_ms=end,
                             limit=limit,
                         )
                     )
                     out(f"QueryRange: found {len(query_reply.points)} points")
                     for point in query_reply.points:
-                        out(f"  timestamp={_format_timestamp_ms(point.timestamp_ms)} value={point.value}")
+                        out(f"  timestamp={point.timestamp_ms} value={point.value}")
                     return 0
 
                 case "version":
@@ -203,17 +166,16 @@ def build_parser() -> argparse.ArgumentParser:
                         help="ID of the entity for get, set, update, or delete modules")
     parser.add_argument("--series-key", default="consumed_kwh",
                         help="Name of the time series for get, set, update, or delete modules")
-    parser.add_argument("--timestamp", type=_parse_datetime,
-                        default=_parse_datetime("2024-08-30T05:20:00Z"),
-                        help="ISO 8601 datetime with timezone for get, set, update, or delete modules")
+    parser.add_argument("--timestamp", type=int,
+                        help="Timestamp in milliseconds for get, set, update, or delete modules")
     parser.add_argument("module", choices=CLIENT_MODULES,
                         nargs="?", default="version",
                         help="Module to run (get, set, update, delete, query, version)")
     parser.add_argument("--point-value", type=float, help="Value for set or update module")
-    parser.add_argument("--start", type=_parse_datetime,
-                        help="ISO 8601 start datetime with timezone for query module")
-    parser.add_argument("--end", type=_parse_datetime,
-                        help="ISO 8601 end datetime with timezone for query module")
+    parser.add_argument("--start", type=int,
+                        help="Start timestamp in milliseconds for query module")
+    parser.add_argument("--end", type=int,
+                        help="End timestamp in milliseconds for query module")
     parser.add_argument("--limit", type=int, default=0,
                         help="Limit number of results for query module (0 = no limit)")
     return parser
@@ -233,13 +195,7 @@ __all__ = [
     "__version__",
     "_build_entry",
     "_client_build_entry",
-    "_format_timestamp",
-    "_format_timestamp_ms",
-    "_parse_datetime",
     "_run_client_module",
-    "_timestamp_from_datetime",
-    "_timestamp_from_milliseconds",
-    "_timestamp_to_milliseconds",
     "build_parser",
     "main",
 ]

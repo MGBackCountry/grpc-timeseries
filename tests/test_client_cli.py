@@ -24,7 +24,7 @@ def test_build_parser_includes_client_arguments():
             "--point-value",
             "42.5",
             "--timestamp",
-            "2024-01-15T10:30:00Z",
+            "1_501_234_569",
         ]
     )
 
@@ -33,12 +33,12 @@ def test_build_parser_includes_client_arguments():
     assert args.series_key == "power"
     assert args.point_value == pytest.approx(42.5)
     assert args.server_address == "127.0.0.1:50052"
-    assert args.timestamp == datetime(2024, 1, 15, 10, 30, tzinfo=UTC)
+    assert args.timestamp == 1501234569
 
 
 @pytest.mark.parametrize(
     "timestamp",
-    ["2024-01-15T10:30:00", "not-a-datetime"],
+    ["15012a34569", "123.2", "2024-01-15T10:30:00+02:00", "abc", ""],
 )
 def test_build_parser_rejects_invalid_timestamp(timestamp):
     parser = client_cli.build_parser()
@@ -47,23 +47,17 @@ def test_build_parser_rejects_invalid_timestamp(timestamp):
         parser.parse_args(["--timestamp", timestamp])
 
 
-def test_client_build_entry_converts_datetime_to_protobuf_timestamp():
+def test_client_build_entry_converts_ms_to_protobuf_timestamp():
     args = types.SimpleNamespace(
         entity_id="meter-1",
         series_key="power",
-        timestamp=datetime(2024, 1, 15, 10, 30, tzinfo=UTC),
+        timestamp=1_705_314_600_000,
         point_value=42.5,
     )
 
     entry = client_cli._client_build_entry(args)
 
     assert entry.key.timestamp_ms.ToMilliseconds() == 1_705_314_600_000
-
-
-def test_format_timestamp_uses_readable_utc_iso_format():
-    timestamp = client_cli._timestamp_from_milliseconds(1_705_314_600_000)
-
-    assert client_cli._format_timestamp(timestamp) == "2024-01-15T10:30:00Z"
 
 
 def test_build_parser_includes_query_arguments():
@@ -73,17 +67,17 @@ def test_build_parser_includes_query_arguments():
         [
             "query",
             "--start",
-            "2024-01-15T10:30:00Z",
+            "123904567",
             "--end",
-            "2024-01-15T11:30:00Z",
+            "145900432",
             "--limit",
             "10",
         ]
     )
 
     assert args.module == "query"
-    assert args.start == datetime(2024, 1, 15, 10, 30, tzinfo=UTC)
-    assert args.end == datetime(2024, 1, 15, 11, 30, tzinfo=UTC)
+    assert args.start == 123_904_567
+    assert args.end == 145_900_432
     assert args.limit == 10
 
 
@@ -113,7 +107,7 @@ def test_run_client_module_delete(capsys):
             server_address="localhost:50051",
             entity_id="meter-1",
             series_key="power",
-            timestamp=datetime(1970, 1, 1, tzinfo=UTC),
+            timestamp=1_234_345_678,
         )
         result = client_cli._run_client_module(args)
 
@@ -126,7 +120,7 @@ def test_run_client_module_delete(capsys):
         timeseries_pb2_grpc.TimeSeriesStub = original_stub
 
 
-def test_run_client_module_get_converts_datetime_to_protobuf_timestamp(capsys):
+def test_run_client_module_get_converts_ms_to_protobuf_timestamp(capsys):
     client_mock = Mock()
     client_mock.GetEntry.return_value = Mock(found=False)
 
@@ -151,7 +145,7 @@ def test_run_client_module_get_converts_datetime_to_protobuf_timestamp(capsys):
             server_address="localhost:50051",
             entity_id="meter-1",
             series_key="power",
-            timestamp=datetime(2024, 1, 15, 10, 30, tzinfo=UTC),
+            timestamp=1_705_314_600_000,
         )
         result = client_cli._run_client_module(args)
 
@@ -282,5 +276,3 @@ def test_run_client_module_query_missing_end():
     result = client_cli._run_client_module(args, err=lambda _: None)
 
     assert result == 1
-
-

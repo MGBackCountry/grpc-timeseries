@@ -31,26 +31,12 @@ class TimeSeriesStore(Protocol):
         limit: int = 0) -> list[Point]: pass
 
 
-def _timestamp_to_milliseconds(timestamp: timeseries_pb2.Timestamp) -> int:  # type: ignore[name-defined]
-    return timestamp.seconds * 1_000 + timestamp.nanos // 1_000_000
-
-
-def _timestamp_from_milliseconds(timestamp_ms: int):
-    from google.protobuf.timestamp_pb2 import Timestamp
-
-    seconds, milliseconds = divmod(timestamp_ms, 1_000)
-    protobuf_timestamp = Timestamp()
-    protobuf_timestamp.seconds = seconds
-    protobuf_timestamp.nanos = milliseconds * 1_000_000
-    return protobuf_timestamp
-
-
 def _build_entry(entity_id: str, stream: str, timestamp_ms: int, value: float) -> timeseries_pb2.Entry:
     return timeseries_pb2.Entry(
         key=timeseries_pb2.EntryKey(
             entity_id=entity_id,
             stream=stream,
-            timestamp_ms=_timestamp_from_milliseconds(timestamp_ms),
+            timestamp_ms=timestamp_ms,
         ),
         value=value,
     )
@@ -68,7 +54,7 @@ class TimeSeriesServicer(timeseries_pb2_grpc.TimeSeriesServicer):
         del context
         e = request.entry
         k = e.key
-        timestamp_ms = _timestamp_to_milliseconds(k.timestamp_ms)
+        timestamp_ms = k.timestamp_ms
         try:
             self.store.create_point_if_absent(k.entity_id, k.stream, timestamp_ms, e.value)
         except PointConflictError:
@@ -79,7 +65,7 @@ class TimeSeriesServicer(timeseries_pb2_grpc.TimeSeriesServicer):
     def GetEntry(self, request: Any, context: Any) -> timeseries_pb2.GetEntryReply:
         del context
         k = request.key
-        timestamp_ms = _timestamp_to_milliseconds(k.timestamp_ms)
+        timestamp_ms = k.timestamp_ms
         v = self.store.get_point(k.entity_id, k.stream, timestamp_ms)
         if v is None:
             return timeseries_pb2.GetEntryReply(found=False)
@@ -90,7 +76,7 @@ class TimeSeriesServicer(timeseries_pb2_grpc.TimeSeriesServicer):
         del context
         e = request.entry
         k = e.key
-        timestamp_ms = _timestamp_to_milliseconds(k.timestamp_ms)
+        timestamp_ms = k.timestamp_ms
         if not self.store.point_exists(k.entity_id, k.stream, timestamp_ms):
             return timeseries_pb2.StatusReply(ok=False, message="not_found")
         self.store.overwrite_point(k.entity_id, k.stream, timestamp_ms, e.value)
@@ -100,7 +86,7 @@ class TimeSeriesServicer(timeseries_pb2_grpc.TimeSeriesServicer):
     def DeleteEntry(self, request: Any, context: Any) -> timeseries_pb2.StatusReply:
         del context
         k = request.key
-        timestamp_ms = _timestamp_to_milliseconds(k.timestamp_ms)
+        timestamp_ms = k.timestamp_ms
         ok = self.store.delete_existing_point(k.entity_id, k.stream, timestamp_ms)
         return timeseries_pb2.StatusReply(ok=ok, message="deleted" if ok else "not_found")
 
