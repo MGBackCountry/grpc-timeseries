@@ -1,6 +1,5 @@
 from grpc_timeseries.generated import timeseries_pb2
 from grpc_timeseries.redis_store import PointConflictError
-from google.protobuf.timestamp_pb2 import Timestamp
 
 
 class FakeRedisStore:
@@ -64,10 +63,7 @@ def make_entry(
         key=timeseries_pb2.EntryKey(
             entity_id=entity_id,
             stream=stream,
-            timestamp_ms=Timestamp(
-                seconds=timestamp_ms // 1_000,
-                nanos=(timestamp_ms % 1_000) * 1_000_000,
-            ),
+            timestamp_ms=timestamp_ms,
         ),
         value=value,
     )
@@ -81,8 +77,5 @@ def make_key(
     return timeseries_pb2.EntryKey(
         entity_id=entity_id,
         stream=stream,
-        timestamp_ms=Timestamp(
-            seconds=timestamp_ms // 1_000,
-            nanos=(timestamp_ms % 1_000) * 1_000_000,
-        ),
+        timestamp_ms=timestamp_ms,
     )

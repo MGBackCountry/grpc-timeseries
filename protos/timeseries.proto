@@ -2,7 +2,6 @@ syntax = "proto3";
 
 package timeseries;
 
-import "google/protobuf/timestamp.proto";
 import "google/protobuf/empty.proto";
 
 service TimeSeries {
@@ -17,7 +16,7 @@ service TimeSeries {
 message EntryKey {
   string entity_id = 1;          // bv "home" of "meter-001"
   string stream = 2;            // bv "consumed_kwh" of "produced_kwh"
-  google.protobuf.Timestamp timestamp_ms = 3; // date-time, converted to epoch millis by the server
+  int64 timestamp_ms = 3;       // time in milliseconds since epoch
 }
 
 message Entry {

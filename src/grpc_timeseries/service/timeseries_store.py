@@ -9,7 +9,6 @@ from ..store.redis_time_series_store import PointConflictError, RedisTimeSeriesS
 Point: TypeAlias = tuple[int, float]
 APP_VERSION = __version__
 
-
 class TimeSeriesStore(Protocol):
     def overwrite_point(
         self, entity_id: str, stream: str, ts_ms: int, value: float) -> None: pass

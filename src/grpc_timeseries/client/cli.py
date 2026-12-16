@@ -8,12 +8,9 @@ stubs and the shared ``APP_VERSION`` constant.
 
 import argparse
 import sys
-from datetime import UTC, datetime
-from zoneinfo import ZoneInfo
 
 import grpc
 from google.protobuf import empty_pb2
-from google.protobuf.timestamp_pb2 import Timestamp
 
 from .. import __version__
 from ..generated import timeseries_pb2, timeseries_pb2_grpc
@@ -22,19 +19,12 @@ APP_VERSION = __version__
 
 CLIENT_MODULES = ("get", "set", "update", "delete", "query", "version")
 
-
-def _timestamp_from_ms(timestamp_ms: int) -> Timestamp:
-    timestamp = Timestamp()
-    timestamp.FromMilliseconds(timestamp_ms)
-    return timestamp
-
-
 def _build_entry(entity_id: str, stream: str, timestamp_ms: int, value: float) -> timeseries_pb2.Entry:
     return timeseries_pb2.Entry(
         key=timeseries_pb2.EntryKey(
             entity_id=entity_id,
             stream=stream,
-            timestamp_ms=_timestamp_from_ms(timestamp_ms),
+            timestamp_ms=timestamp_ms,
         ),
         value=value,
     )
@@ -45,7 +35,7 @@ def _client_build_entry(args: argparse.Namespace) -> timeseries_pb2.Entry:
         key=timeseries_pb2.EntryKey(
             entity_id=args.entity_id,
             stream=args.series_key,
-            timestamp_ms=_timestamp_from_ms(args.timestamp),
+            timestamp_ms=args.timestamp,
         ),
         value=args.point_value,
     )
@@ -68,7 +58,7 @@ def _run_client_module(
                             key=timeseries_pb2.EntryKey(
                                 entity_id=args.entity_id,
                                 stream=args.series_key,
-                                timestamp_ms=_timestamp_from_ms(args.timestamp),
+                                timestamp_ms=args.timestamp,
                             )
                         )
                     )
@@ -109,7 +99,7 @@ def _run_client_module(
                             key=timeseries_pb2.EntryKey(
                                 entity_id=args.entity_id,
                                 stream=args.series_key,
-                                timestamp_ms=_timestamp_from_ms(args.timestamp),
+                                timestamp_ms=args.timestamp,
                             )
                         )
                     )
