@@ -20,8 +20,7 @@ from google.protobuf.timestamp_pb2 import Timestamp
 from .. import __version__
 from ..config import GRPC_HOST, GRPC_PORT
 from ..generated import timeseries_pb2, timeseries_pb2_grpc
-from ..service.timeseries_store import APP_VERSION, TimeSeriesServicer, Point, TimeSeriesStore
-from ..store.redis_time_series_store import PointConflictError, RedisStoreDriftError, RedisTimeSeriesStore
+from ..service.timeseries_store import APP_VERSION, TimeSeriesServicer
 from .cli import build_parser
 
 OutFn = Callable[[str], Any]
@@ -174,11 +173,6 @@ __all__ = [
     "DEFAULT_SHUTDOWN_GRACE_SECONDS",
     "TimeSeriesServicer",
     "OutFn",
-    "Point",
-    "PointConflictError",
-    "RedisStoreDriftError",
-    "RedisTimeSeriesStore",
-    "TimeSeriesStore",
     "Timestamp",
     "__version__",
     "_default_grpc_server_factory",
