@@ -80,6 +80,7 @@ Range queries read timestamps from the sorted set and then fetch matching values
 | `tests/test_server_integration.py` | fast servicer tests using a fake store |
 | `tests/test_grpc_client_integration.py` | real gRPC client/server integration tests |
 | `tests/test_redis_store.py` | focused Redis store behavior tests |
+| `.mcp.json` | workspace MCP server config (`grpcurl` introspection, see [Inspecting the running server with grpcurl](#inspecting-the-running-server-with-grpcurl)) |
 
 ## Local development
 
@@ -234,6 +235,51 @@ The server reads these environment variables:
 On `SIGINT`/`SIGTERM` the server stops accepting new RPCs, marks the gRPC
 health service (`grpc.health.v1.Health`) as `NOT_SERVING`, and waits up to
 `GRPC_SHUTDOWN_GRACE_SECONDS` for in-flight requests to finish before exiting.
+
+### Inspecting the running server with grpcurl
+
+`serve()` registers standard [gRPC server
+reflection](https://github.com/grpc/grpc/blob/master/doc/server-reflection.md)
+by default (alongside the health service), so tools like
+[`grpcurl`](https://github.com/fullstorydev/grpcurl) can list, describe, and
+invoke RPCs on a running server without needing `protos/timeseries.proto`
+locally. Pass `register_reflection_service=False` to `serve()` to disable it
+(for example in tests that don't care about introspection).
+
+```bash
+grpcurl -plaintext localhost:50051 list
+grpcurl -plaintext localhost:50051 describe timeseries.TimeSeries
+grpcurl -plaintext -d '{}' localhost:50051 timeseries.TimeSeries/GetVersion
+```
+
+#### Using it from Copilot via MCP
+
+This repository's `.mcp.json` registers a workspace-scoped
+[`mcp-grpcurl`](https://github.com/wricardo/mcp-grpcurl) MCP server (name
+`grpcurl`) pointed at `localhost:50051`, the default `GRPC_PORT`. It exposes
+`list`, `describe`, and `invoke` tools backed by the same reflection API as
+the `grpcurl` commands above, so Copilot can introspect and call this
+service's RPCs directly during a session (run the server first, e.g. via
+`make dev` or `docker compose up`).
+
+To make the `mcp-grpcurl` binary available:
+
+1. Install [`grpcurl`](https://github.com/fullstorydev/grpcurl) and a Go
+   toolchain.
+2. Build `mcp-grpcurl` from source. Its `go.mod` has a `replace` directive, so
+   `go install github.com/wricardo/mcp-grpcurl@latest` fails with `... must
+   not contain directives that would cause it to be interpreted
+   differently...`; clone and build it as the main module instead:
+
+   ```bash
+   git clone https://github.com/wricardo/mcp-grpcurl.git /tmp/mcp-grpcurl
+   cd /tmp/mcp-grpcurl
+   go build -o "$(go env GOPATH)/bin/mcp-grpcurl" .
+   ```
+3. Make sure `$(go env GOPATH)/bin` (typically `~/go/bin`) is on your `PATH`,
+   since `.mcp.json` references the binary as plain `mcp-grpcurl` rather than
+   a machine-specific absolute path.
+4. Verify it's picked up with `copilot mcp list` / `copilot mcp get grpcurl`.
 
 ### Regenerate protobuf bindings
 

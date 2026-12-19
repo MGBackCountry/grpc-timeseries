@@ -7,6 +7,7 @@ requires-python = ">=3.15"
 dependencies = [
     "grpcio>=1.86",
     "grpcio-health-checking>=1.86",
+    "grpcio-reflection>=1.86",
     "grpcio-tools>=1.86",
     "protobuf>=7.36.2",
     "redis>=8.2.0",
@@ -28,6 +29,7 @@ dev = [
 constraint-dependencies = [
     "grpcio>=1.86",
     "grpcio-tools>=1.86",
+    "grpcio-reflection>=1.86",
 ]
 package = true
 

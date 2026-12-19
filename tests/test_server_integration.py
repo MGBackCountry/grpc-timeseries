@@ -353,6 +353,44 @@ def test_serve_skips_health_service_when_disabled():
         servicer_factory=lambda: server.TimeSeriesServicer(store=FakeRedisStore()),
         port=50051,
         register_health_service=False,
+        register_reflection_service=False,
+    )
+
+    assert result == 0
+    fake_server.add_generic_rpc_handlers.assert_not_called()
+
+
+def test_serve_registers_reflection_service_by_default():
+    fake_server = Mock(name="grpc_server_instance")
+    grpc_server_factory = Mock(return_value=fake_server)
+
+    result = server.serve(
+        args=types.SimpleNamespace(version=False),
+        grpc_server_factory=grpc_server_factory,
+        register_servicer=Mock(),
+        servicer_factory=lambda: server.TimeSeriesServicer(store=FakeRedisStore()),
+        port=50051,
+        register_health_service=False,
+    )
+
+    assert result == 0
+    method_names = {call_args.args[0] for call_args in fake_server.add_generic_rpc_handlers.call_args_list}
+    # The reflection service registers generic RPC handlers on the grpc.Server.
+    assert method_names, "expected the reflection service to register RPC handlers"
+
+
+def test_serve_skips_reflection_service_when_disabled():
+    fake_server = Mock(name="grpc_server_instance")
+    grpc_server_factory = Mock(return_value=fake_server)
+
+    result = server.serve(
+        args=types.SimpleNamespace(version=False),
+        grpc_server_factory=grpc_server_factory,
+        register_servicer=Mock(),
+        servicer_factory=lambda: server.TimeSeriesServicer(store=FakeRedisStore()),
+        port=50051,
+        register_health_service=False,
+        register_reflection_service=False,
     )
 
     assert result == 0

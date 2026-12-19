@@ -64,6 +64,25 @@ def _mark_health_not_serving(health_servicer: Any | None) -> None:
     health_servicer.enter_graceful_shutdown()
 
 
+def _register_reflection_service(grpc_server: grpc.Server) -> None:
+    """Register standard gRPC server reflection, if available.
+
+    This lets introspection tools such as ``grpcurl`` discover and describe
+    the ``TimeSeries`` service without needing the ``.proto`` file locally.
+    """
+    try:
+        from grpc_reflection.v1alpha import reflection
+    except ImportError:
+        logger.warning("grpcio-reflection not installed; skipping reflection service registration")
+        return
+
+    service_names = (
+        timeseries_pb2.DESCRIPTOR.services_by_name["TimeSeries"].full_name,
+        reflection.SERVICE_NAME,
+    )
+    reflection.enable_server_reflection(service_names, grpc_server)
+
+
 def _install_signal_handlers(
     grpc_server: grpc.Server,
     shutdown_grace_seconds: float,
@@ -97,6 +116,7 @@ def serve(
     host: str | None = None,
     port: int | None = None,
     register_health_service: bool = True,
+    register_reflection_service: bool = True,
     shutdown_grace_seconds: float | None = None,
     out: OutFn = print,
 ) -> int:
@@ -127,6 +147,8 @@ def serve(
     register_servicer(servicer, grpc_server)
 
     health_servicer = _register_health_service(grpc_server) if register_health_service else None
+    if register_reflection_service:
+        _register_reflection_service(grpc_server)
 
     address = f"{host}:{port}"
     bound_port = grpc_server.add_insecure_port(address)
@@ -163,6 +185,7 @@ __all__ = [
     "_install_signal_handlers",
     "_mark_health_not_serving",
     "_register_health_service",
+    "_register_reflection_service",
     "build_parser",
     "empty_pb2",
     "timeseries_pb2",
