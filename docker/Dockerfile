@@ -36,9 +36,6 @@ RUN mkdir -p /app/src/grpc_timeseries/generated \
 # - protos/ changes
 RUN make gen-protos
 
-# Fix relative imports in generated files
-RUN sed -i 's/^import timeseries_pb2 as timeseries__pb2$/from . import timeseries_pb2 as timeseries__pb2/' /app/src/grpc_timeseries/generated/timeseries_pb2_grpc.py
-
 # Install package into system Python
 RUN uv pip install --system .
 
