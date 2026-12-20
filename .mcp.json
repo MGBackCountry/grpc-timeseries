@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "grpcurl": {
+      "type": "local",
+      "command": "mcp-grpcurl",
+      "env": {
+        "ADDRESS": "localhost:50051"
+      }
+    }
+  }
+}

@@ -15,6 +15,11 @@ import grpc
 from google.protobuf import empty_pb2
 from google.protobuf.timestamp_pb2 import Timestamp
 
+from .delete import run_delete_module
+from .get import run_get_module
+from .query import run_query_module
+from .set import run_set_module
+from .update import run_update_module
 from .. import __version__
 from ..generated import timeseries_pb2, timeseries_pb2_grpc
 
@@ -89,9 +94,9 @@ def _client_build_entry(args: argparse.Namespace) -> timeseries_pb2.Entry:
 
 
 def _run_client_module(
-    args: argparse.Namespace,
-    out=print,
-    err=lambda text: print(text, file=sys.stderr),
+        args: argparse.Namespace,
+        out=print,
+        err=lambda text: print(text, file=sys.stderr),
 ) -> int:
     try:
         with grpc.insecure_channel(args.server_address) as channel:
@@ -100,85 +105,31 @@ def _run_client_module(
 
             match args.module:
                 case "get":
-                    get_reply = client.GetEntry(
-                        timeseries_pb2.GetEntryRequest(
-                            key=timeseries_pb2.EntryKey(
-                                entity_id=args.entity_id,
-                                stream=args.series_key,
-                                timestamp_ms=_timestamp_from_datetime(args.timestamp),
-                            )
-                        )
-                    )
-                    out(f"GetEntry: found={get_reply.found}")
-                    if get_reply.found:
-                        out(
-                            "Entry:"
-                            f" entity_id={get_reply.entry.key.entity_id}"
-                            f" stream={get_reply.entry.key.stream}"
-                            f" timestamp={_format_timestamp(get_reply.entry.key.timestamp_ms)}"
-                            f" value={get_reply.entry.value}"
-                        )
-                    return 0
-
+                    return run_get_module(client, args,
+                                          timestamp_from_datetime=_timestamp_from_datetime,
+                                          format_timestamp=_format_timestamp, out=out)
                 case "set":
-                    if args.point_value is None:
-                        err("--point-value is required for the set module")
-                        return 1
-                    set_reply = client.SetEntry(
-                        timeseries_pb2.SetEntryRequest(entry=_client_build_entry(args))
-                    )
-                    out(f"SetEntry: ok={set_reply.ok} message={set_reply.message}")
-                    return 0
-
+                    return run_set_module(client, args,
+                                          client_build_entry=_client_build_entry,
+                                          out=out, err=err)
                 case "update":
-                    if args.point_value is None:
-                        err("--point-value is required for the update module")
-                        return 1
-                    update_reply = client.UpdateEntry(
-                        timeseries_pb2.UpdateEntryRequest(entry=_client_build_entry(args))
-                    )
-                    out(f"UpdateEntry: ok={update_reply.ok} message={update_reply.message}")
-                    return 0
-
+                    return run_update_module(client, args,
+                                             client_build_entry=_client_build_entry,
+                                             out=out, err=err)
                 case "delete":
-                    delete_reply = client.DeleteEntry(
-                        timeseries_pb2.DeleteEntryRequest(
-                            key=timeseries_pb2.EntryKey(
-                                entity_id=args.entity_id,
-                                stream=args.series_key,
-                                timestamp_ms=_timestamp_from_datetime(args.timestamp),
-                            )
-                        )
-                    )
-                    out(f"DeleteEntry: ok={delete_reply.ok} message={delete_reply.message}")
-                    return 0
-
+                    return run_delete_module(client, args,
+                                             timestamp_from_datetime=_timestamp_from_datetime,
+                                             out=out)
                 case "query":
-                    start = getattr(args, "start", None)
-                    end = getattr(args, "end", None)
-                    limit = getattr(args, "limit", 0)
-                    if start is None or end is None:
-                        err("--start and --end are required for the query module")
-                        return 1
-                    query_reply = client.QueryRange(
-                        timeseries_pb2.QueryRangeRequest(
-                            entity_id=args.entity_id,
-                            stream=args.series_key,
-                            start_ms=_timestamp_to_milliseconds(_timestamp_from_datetime(start)),
-                            end_ms=_timestamp_to_milliseconds(_timestamp_from_datetime(end)),
-                            limit=limit,
-                        )
-                    )
-                    out(f"QueryRange: found {len(query_reply.points)} points")
-                    for point in query_reply.points:
-                        out(f"  timestamp={_format_timestamp_ms(point.timestamp_ms)} value={point.value}")
-                    return 0
-
+                    return run_query_module(client, args,
+                                            timestamp_from_datetime=_timestamp_from_datetime,
+                                            timestamp_to_milliseconds=_timestamp_to_milliseconds,
+                                            format_timestamp_ms=_format_timestamp_ms,
+                                            out=out, err=err)
                 case "version":
                     version_reply = client.GetVersion(empty_pb2.Empty())
                     out(f"Version: {version_reply.version}")
                     return 0
-
                 case _:
                     err(f"Unsupported module: {args.module}")
                     return 1

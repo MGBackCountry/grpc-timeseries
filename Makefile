@@ -59,6 +59,8 @@ $(STAMP): $(PROTO_FILES)
 		--python_out=$(GEN_DIR) \
 		--grpc_python_out=$(GEN_DIR) \
 		$(PROTO_DIR)/*.proto
+	sed -i.bak 's/^import timeseries_pb2 as timeseries__pb2$$/from . import timeseries_pb2 as timeseries__pb2/' $(GEN_DIR)/timeseries_pb2_grpc.py
+	@rm -f $(GEN_DIR)/timeseries_pb2_grpc.py.bak
 	@touch $(STAMP)
 
 start-local-server:
