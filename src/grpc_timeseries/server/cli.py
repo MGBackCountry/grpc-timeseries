@@ -21,6 +21,3 @@ def main(argv: list[str] | None = None) -> int:
 
     args = build_parser().parse_args(argv)
     return serve(args=args)
-
-
-__all__ = ["build_parser", "main"]

@@ -165,25 +165,3 @@ def serve(
     _install_signal_handlers(grpc_server, shutdown_grace_seconds, health_servicer)
     grpc_server.wait_for_termination()
     return 0
-
-
-__all__ = [
-    "APP_VERSION",
-    "DEFAULT_MAX_WORKERS",
-    "DEFAULT_SHUTDOWN_GRACE_SECONDS",
-    "TimeSeriesServicer",
-    "OutFn",
-    "Timestamp",
-    "__version__",
-    "_default_grpc_server_factory",
-    "_install_signal_handlers",
-    "_mark_health_not_serving",
-    "_register_health_service",
-    "_register_reflection_service",
-    "build_parser",
-    "empty_pb2",
-    "timeseries_pb2",
-    "timeseries_pb2_grpc",
-    "grpc",
-    "serve",
-]

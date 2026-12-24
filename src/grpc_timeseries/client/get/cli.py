@@ -37,6 +37,3 @@ def run_get_module(
             f" value={get_reply.entry.value}"
         )
     return 0
-
-
-__all__ = ["run_get_module"]

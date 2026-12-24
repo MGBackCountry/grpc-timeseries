@@ -1,6 +1,7 @@
+import importlib
 import types
 from datetime import UTC, datetime
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import grpc
 import pytest
@@ -9,22 +10,66 @@ from grpc_timeseries.client import cli as client_cli
 from grpc_timeseries.generated import timeseries_pb2_grpc
 
 
+class TestClientVersionCli:
+
+    def test_main_version_prints_app_version(self, capsys):
+        result = client_cli.main_version()
+
+        assert result == 0
+        assert capsys.readouterr().out.strip() == client_cli.APP_VERSION
+
+    def test_main_version_prints_mocked_version(self, monkeypatch, capsys):
+        monkeypatch.setattr(client_cli, "APP_VERSION", "1.2.3")
+
+        result = client_cli.main_version()
+
+        assert result == 0
+        assert capsys.readouterr().out.strip() == "1.2.3"
+
+    def test_main_version_uses_fallback_when_package_not_found(self, capsys):
+        import grpc_timeseries
+
+        with patch("importlib.metadata.version", side_effect=importlib.metadata.PackageNotFoundError):
+            with patch("tomllib.load", return_value={"project": {"version": "1.2.3"}}):
+                importlib.reload(grpc_timeseries)
+                importlib.reload(client_cli)
+                result = client_cli.main_version()
+
+                assert result == 0
+                assert capsys.readouterr().out.strip() == "1.2.3"
+
+        importlib.reload(grpc_timeseries)
+        importlib.reload(client_cli)
+
+
+
+class TestClientCli:
+    '''Test the client CLI argument parsing and main function.'''
+
+    def test_build_parser_includes_version_flag(self):
+        parser = client_cli.build_parser()
+        args = parser.parse_args(["--version"])
+        assert args.version is True
+
+    def test_build_parser_defaults_to_no_version_flag(self):
+        args = client_cli.build_parser().parse_args([])
+        assert args.version is False
+
+    def test_build_parser_uses_client_program_name(self):
+        parser = client_cli.build_parser()
+        assert parser.prog == "grpc-timeseries-client"
+
 def test_build_parser_includes_client_arguments():
     parser = client_cli.build_parser()
 
     args = parser.parse_args(
         [
             "set",
-            "--server-address",
-            "127.0.0.1:50052",
-            "--entity-id",
-            "meter-42",
-            "--series-key",
-            "power",
-            "--point-value",
-            "42.5",
-            "--timestamp",
-            "2024-01-15T10:30:00Z",
+            "--server-address", "127.0.0.1:50052",
+            "--entity-id", "meter-42",
+            "--series-key", "power",
+            "--point-value", "42.5",
+            "--timestamp", "2024-01-15T10:30:00Z"
         ]
     )
 
@@ -237,9 +282,6 @@ def test_run_client_module_version(capsys):
         args = types.SimpleNamespace(
             module="version",
             server_address="localhost:50051",
-            entity_id="entity-1234",
-            series_key="consumed_kwh",
-            timestamp=datetime(2024, 8, 30, 5, 20, tzinfo=UTC),
         )
         result = client_cli._run_client_module(args)
 

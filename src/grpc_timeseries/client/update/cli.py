@@ -23,6 +23,3 @@ def run_update_module(
     )
     out(f"UpdateEntry: ok={update_reply.ok} message={update_reply.message}")
     return 0
-
-
-__all__ = ["run_update_module"]

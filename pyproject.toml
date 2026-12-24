@@ -1,6 +1,6 @@
 [project]
 name = "grpc-timeseries"
-version = "5.2.0"
+version = "5.2.1"
 description = "gRPC time-series service backed by Redis"
 readme = "README.md"
 requires-python = ">=3.15"
@@ -36,6 +36,7 @@ package = true
 [project.scripts]
 grpc-timeseries-server = "grpc_timeseries.server.cli:main"
 grpc-timeseries-client = "grpc_timeseries.client.cli:main"
+grpc-timeseries-client-version = "grpc_timeseries.client.cli:main_version"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

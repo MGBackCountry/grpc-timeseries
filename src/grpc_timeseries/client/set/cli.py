@@ -21,6 +21,3 @@ def run_set_module(
     set_reply = client.SetEntry(timeseries_pb2.SetEntryRequest(entry=client_build_entry(args)))
     out(f"SetEntry: ok={set_reply.ok} message={set_reply.message}")
     return 0
-
-
-__all__ = ["run_set_module"]

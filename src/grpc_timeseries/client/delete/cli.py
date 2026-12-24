@@ -28,6 +28,3 @@ def run_delete_module(
     )
     out(f"DeleteEntry: ok={delete_reply.ok} message={delete_reply.message}")
     return 0
-
-
-__all__ = ["run_delete_module"]

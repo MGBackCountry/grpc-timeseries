@@ -39,6 +39,3 @@ def run_query_module(
     for point in query_reply.points:
         out(f"  timestamp={format_timestamp_ms(point.timestamp_ms)} value={point.value}")
     return 0
-
-
-__all__ = ["run_query_module"]
