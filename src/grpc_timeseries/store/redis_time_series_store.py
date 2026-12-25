@@ -1,6 +1,6 @@
 import redis
 
-from ..config import REDIS_HOST, REDIS_PASSWORD, REDIS_PORT, REDIS_USERNAME
+from ..config import get_settings
 
 
 class RedisStoreDriftError(RuntimeError):
@@ -13,11 +13,12 @@ class PointConflictError(ValueError):
 
 class RedisTimeSeriesStore:
     def __init__(self):
+        settings = get_settings()
         self.r = redis.Redis(
-            host=REDIS_HOST,
-            port=REDIS_PORT,
-            username=REDIS_USERNAME,
-            password=REDIS_PASSWORD,
+            host=settings.redis.host,
+            port=settings.redis.port,
+            username=settings.redis.username,
+            password=settings.redis.password,
             decode_responses=True,
         )
 

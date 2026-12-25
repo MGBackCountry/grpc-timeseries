@@ -1,0 +1,15 @@
+log:
+  level: INFO
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  date_format: "%Y-%m-%d %H:%M:%S"
+
+redis:
+  username: default
+  password: ${REDIS_PASSWORD:-}
+
+grpc:
+  max:
+    workers: 10
+  shutdown:
+    grace:
+      seconds: 5.0

@@ -1,0 +1,7 @@
+redis:
+  host: localhost
+  port: 6379
+
+grpc:
+  host: "[::]"
+  port: 50051

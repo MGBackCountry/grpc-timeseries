@@ -17,14 +17,12 @@ import grpc
 from google.protobuf import empty_pb2
 from google.protobuf.timestamp_pb2 import Timestamp
 
-from ..config import GRPC_HOST, GRPC_PORT
+from ..config import get_settings
 from ..generated import timeseries_pb2, timeseries_pb2_grpc
 from ..service.timeseries_store import APP_VERSION, TimeSeriesServicer
 from .cli import build_parser
 
 OutFn = Callable[[str], Any]
-DEFAULT_MAX_WORKERS = 10
-DEFAULT_SHUTDOWN_GRACE_SECONDS = 5.0
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +30,8 @@ _SHUTDOWN_SIGNALS = (signal.SIGINT, signal.SIGTERM)
 
 
 def _default_grpc_server_factory() -> grpc.Server:
-    return grpc.server(futures.ThreadPoolExecutor(max_workers=DEFAULT_MAX_WORKERS))
+    settings = get_settings()
+    return grpc.server(futures.ThreadPoolExecutor(max_workers=settings.grpc.max.workers))
 
 
 def _register_health_service(grpc_server: grpc.Server) -> Any | None:
@@ -118,16 +117,22 @@ def serve(
     shutdown_grace_seconds: float | None = None,
     out: OutFn = print,
 ) -> int:
+    settings = get_settings()
     args = args or build_parser().parse_args()
     grpc_server_factory = grpc_server_factory or _default_grpc_server_factory
     register_servicer = register_servicer or timeseries_pb2_grpc.add_TimeSeriesServicer_to_server
     servicer_factory = servicer_factory or TimeSeriesServicer
-    host = host if host is not None else GRPC_HOST
-    port = port if port is not None else GRPC_PORT
+    host = host if host is not None else settings.grpc.host
+    port = port if port is not None else settings.grpc.port
     shutdown_grace_seconds = (
         shutdown_grace_seconds
         if shutdown_grace_seconds is not None
-        else float(os.getenv("GRPC_SHUTDOWN_GRACE_SECONDS", str(DEFAULT_SHUTDOWN_GRACE_SECONDS)))
+        else float(
+            os.getenv(
+                "GRPC_SHUTDOWN_GRACE_SECONDS",
+                str(settings.grpc.shutdown.grace.seconds),
+            )
+        )
     )
 
     if getattr(args, "version", False):
@@ -136,8 +141,9 @@ def serve(
 
     if not logging.getLogger().handlers:
         logging.basicConfig(
-            level=os.getenv("LOG_LEVEL", "INFO"),
-            format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+            level=settings.log.level,
+            format=settings.log.format,
+            datefmt=settings.log.date_format,
         )
 
     grpc_server = grpc_server_factory()
