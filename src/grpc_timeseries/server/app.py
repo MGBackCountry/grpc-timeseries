@@ -17,7 +17,6 @@ import grpc
 from google.protobuf import empty_pb2
 from google.protobuf.timestamp_pb2 import Timestamp
 
-from .. import __version__
 from ..config import GRPC_HOST, GRPC_PORT
 from ..generated import timeseries_pb2, timeseries_pb2_grpc
 from ..service.timeseries_store import APP_VERSION, TimeSeriesServicer
