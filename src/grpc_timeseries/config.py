@@ -36,10 +36,16 @@ class GrpcSettings(BaseModel):
     shutdown: GrpcShutdownSettings = Field(default_factory=GrpcShutdownSettings)
 
 
+class LogSettings(BaseModel):
+    level: str = Field(pattern=r"^(DEBUG|INFO|WARNING|ERROR|CRITICAL)$")
+    format: str
+    date_format: str
+
+
 class Settings(BaseSettings):
     redis: RedisSettings = Field(default_factory=RedisSettings)
     grpc: GrpcSettings = Field(default_factory=GrpcSettings)
-
+    log: LogSettings = Field(default_factory=LogSettings)
     model_config = SettingsConfigDict(
         env_nested_delimiter="__",
         nested_model_default_partial_update=True,
