@@ -127,12 +127,7 @@ def serve(
     shutdown_grace_seconds = (
         shutdown_grace_seconds
         if shutdown_grace_seconds is not None
-        else float(
-            os.getenv(
-                "GRPC_SHUTDOWN_GRACE_SECONDS",
-                str(settings.grpc.shutdown.grace.seconds),
-            )
-        )
+        else settings.grpc.shutdown.grace.seconds
     )
 
     if getattr(args, "version", False):
@@ -166,7 +161,8 @@ def serve(
         logger.exception("Failed to start gRPC server on %s", address)
         return 1
 
-    logger.info("gRPC TimeSeries running on %s:%s", host, bound_port)
+    logger.info("Version %s, environment %s, running on host %s, port %s, log_level %s",
+                APP_VERSION, os.getenv("APP_ENV", "dev").lower(), host, bound_port, settings.log.level)
     _install_signal_handlers(grpc_server, shutdown_grace_seconds, health_servicer)
     grpc_server.wait_for_termination()
     return 0

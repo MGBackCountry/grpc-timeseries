@@ -84,11 +84,15 @@ class TestServerApp:
         assert result == 1
         fake_server.wait_for_termination.assert_not_called()
 
-    def test_serve_uses_shutdown_grace_seconds_from_env(self, monkeypatch):
+    def test_serve_uses_shutdown_grace_seconds_from_settings(self, monkeypatch):
         fake_server = Mock(name="grpc_server_instance")
-        fake_server.add_insecure_port.return_value = 50051
+        fake_server.add_insecure_port.return_value = 50052
         install_signal_handlers = Mock()
-        monkeypatch.setenv("GRPC_SHUTDOWN_GRACE_SECONDS", "7.5")
+        fake_settings = Mock()
+        fake_settings.grpc.host = "[::]"
+        fake_settings.grpc.port = 50052
+        fake_settings.grpc.shutdown.grace.seconds = 7.5
+        monkeypatch.setattr(server_app, "get_settings", Mock(return_value=fake_settings))
         monkeypatch.setattr(server_app, "_install_signal_handlers", install_signal_handlers)
 
         result = server_app.serve(
@@ -102,6 +106,25 @@ class TestServerApp:
 
         assert result == 0
         install_signal_handlers.assert_called_once_with(fake_server, 7.5, None)
+
+    def test_serve_overrides_shutdown_grace_seconds_argument_takes_precedence(self, monkeypatch):
+        fake_server = Mock(name="grpc_server_instance")
+        fake_server.add_insecure_port.return_value = 50051
+        install_signal_handlers = Mock()
+        monkeypatch.setattr(server_app, "_install_signal_handlers", install_signal_handlers)
+
+        result = server_app.serve(
+            args=types.SimpleNamespace(version=False),
+            grpc_server_factory=Mock(return_value=fake_server),
+            register_servicer=Mock(),
+            servicer_factory=Mock(),
+            register_health_service=False,
+            register_reflection_service=False,
+            shutdown_grace_seconds=2.0,
+        )
+
+        assert result == 0
+        install_signal_handlers.assert_called_once_with(fake_server, 2.0, None)
 
     def test_install_signal_handlers_skips_registration_outside_main_thread(self, monkeypatch):
         fake_server = Mock(name="grpc_server_instance")

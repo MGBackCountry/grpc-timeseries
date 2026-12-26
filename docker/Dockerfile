@@ -23,6 +23,7 @@ RUN uv sync --no-install-project
 
 COPY Makefile /app/
 COPY protos/ /app/protos/
+COPY config/ /usr/local/lib/python3.15/config/
 COPY --exclude=src/generated src/ /app/src/
 
 # Create generated package directory (force regeneration, ignore any stray stamp)

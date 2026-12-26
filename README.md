@@ -227,14 +227,17 @@ The server reads these environment variables:
   authenticated` errors indicate this is required; **(new in 4.0.0)**)
 - `GRPC_HOST` (default: `[::]`; the address the gRPC server binds to)
 - `GRPC_PORT` (default: `50051`)
-- `GRPC_SHUTDOWN_GRACE_SECONDS` (default: `5`; how long in-flight RPCs get to
-  finish after a `SIGINT`/`SIGTERM` before the server force-closes)
 - `LOG_LEVEL` (default: `INFO`; controls the verbosity of the server's log
   output)
 
+The shutdown grace period (how long in-flight RPCs get to finish after a
+`SIGINT`/`SIGTERM` before the server force-closes) is configured via
+`grpc.shutdown.grace.seconds` in `config/application.yml` (default: `5`
+seconds), not an environment variable.
+
 On `SIGINT`/`SIGTERM` the server stops accepting new RPCs, marks the gRPC
 health service (`grpc.health.v1.Health`) as `NOT_SERVING`, and waits up to
-`GRPC_SHUTDOWN_GRACE_SECONDS` for in-flight requests to finish before exiting.
+the configured grace period for in-flight requests to finish before exiting.
 
 ### Inspecting the running server with grpcurl
 

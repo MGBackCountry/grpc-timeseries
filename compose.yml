@@ -10,6 +10,7 @@ services:
       - REDIS_PORT=${REDIS_PORT:-6379}
       - REDIS_USERNAME=${REDIS_USERNAME:-}
       - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - APP_ENV=${APP_ENV:-dev}
     networks:
       - grpc_timeseries_network
 
