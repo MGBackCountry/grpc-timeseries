@@ -1,3 +1,6 @@
+log:
+  level: INFO
+
 redis:
   host: gmds1525.local
   port: 6379

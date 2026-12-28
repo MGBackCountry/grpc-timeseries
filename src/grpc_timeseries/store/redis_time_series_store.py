@@ -1,4 +1,5 @@
 import redis
+from redis.maint_notifications import MaintNotificationsConfig
 
 from ..config import get_settings
 
@@ -20,6 +21,7 @@ class RedisTimeSeriesStore:
             username=settings.redis.username,
             password=settings.redis.password,
             decode_responses=True,
+            maint_notifications_config=MaintNotificationsConfig(enabled=False)
         )
 
     def _zkey(self, entity_id: str, stream: str) -> str:

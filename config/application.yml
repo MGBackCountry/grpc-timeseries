@@ -5,7 +5,6 @@ log:
 
 redis:
   username: default
-  password: ${REDIS_PASSWORD:-}
 
 grpc:
   max:
