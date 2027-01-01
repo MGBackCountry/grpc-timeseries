@@ -127,6 +127,10 @@ class TestGetSettings:
 
     def test_get_settings_merges_custom_config_dir(self, tmp_path, monkeypatch):
         (tmp_path / "application.yml").write_text(
+            "log:\n"
+            "   level: INFO\n"
+            "   format: '%(asctime)s - %(levelname)s - %(message)s'\n"
+            "   date_format: '%Y-%m-%d %H:%M:%S'\n"
             "redis:\n"
             "  username: base-user\n"
             "grpc:\n"
@@ -134,6 +138,8 @@ class TestGetSettings:
             "    workers: 3\n"
         )
         (tmp_path / "application-tst.yml").write_text(
+            "log:\n"
+            "   level: DEBUG\n"
             "redis:\n"
             "  host: tst-host\n"
             "  port: 7000\n"
@@ -147,4 +153,4 @@ class TestGetSettings:
         assert settings.redis.port == 7000
         assert settings.redis.username == "base-user"
         assert settings.grpc.max.workers == 3
-        assert settings.log.level == "INFO"
+        assert settings.log.level == "DEBUG"

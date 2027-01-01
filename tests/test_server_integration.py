@@ -284,7 +284,8 @@ def test_serve_configures_and_starts_grpc_server(caplog):
     assert added["grpc_server"] is fake_server
 
     assert result == 0
-    assert "gRPC TimeSeries running on" in caplog.text
+    assert "INFO     grpc_timeseries.server.app:app.py:164 Version 5.2.1, environment dev" in caplog.text
+    assert "log_level DEBUG" in caplog.text
 
 
 def test_serve_uses_custom_host_and_port():
