@@ -13,7 +13,7 @@ def main() -> int:
         "--entity-id",
         "--series-key",
         "--timestamp",
-        "--point-value",
+        "--value",
         "--start",
         "--end",
         "--limit",

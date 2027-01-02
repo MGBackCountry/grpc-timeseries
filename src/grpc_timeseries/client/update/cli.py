@@ -15,8 +15,8 @@ def run_update_module(
     err: Callable[[str], None],
 ) -> int:
     """Run the ``update`` module call and print its output."""
-    if args.point_value is None:
-        err("--point-value is required for the update module")
+    if args.value is None:
+        err("--value is required for the update module")
         return 1
     update_reply = client.UpdateEntry(
         timeseries_pb2.UpdateEntryRequest(entry=client_build_entry(args))

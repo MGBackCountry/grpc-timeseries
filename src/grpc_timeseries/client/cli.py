@@ -160,7 +160,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("module", choices=CLIENT_MODULES,
                         nargs="?", default="version",
                         help="Module to run (get, set, update, delete, query, version)")
-    parser.add_argument("--point-value", type=float, help="Value for set or update module")
+    parser.add_argument("--value", type=float, help="Value for set or update module")
     parser.add_argument("--start", type=_parse_datetime,
                         help="ISO 8601 start datetime with timezone for query module")
     parser.add_argument("--end", type=_parse_datetime,

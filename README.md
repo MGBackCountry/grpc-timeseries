@@ -176,12 +176,12 @@ uv run grpc-timeseries-client get --entity-id entity-1234 --series-key consumed_
 
 #### Set a new entry
 ```bash
-uv run grpc-timeseries-client set --entity-id entity-1234 --series-key consumed_kwh --timestamp 2024-08-30T05:20:00Z --point-value 12.5
+uv run grpc-timeseries-client set --entity-id entity-1234 --series-key consumed_kwh --timestamp 2024-08-30T05:20:00Z --value 12.5
 ```
 
 #### Update an existing entry
 ```bash
-uv run grpc-timeseries-client update --entity-id entity-1234 --series-key consumed_kwh --timestamp 2024-08-30T05:20:00Z --point-value 18.75
+uv run grpc-timeseries-client update --entity-id entity-1234 --series-key consumed_kwh --timestamp 2024-08-30T05:20:00Z --value 18.75
 ```
 
 #### Delete an entry

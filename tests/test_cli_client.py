@@ -68,7 +68,7 @@ def test_build_parser_includes_client_arguments():
             "--server-address", "127.0.0.1:50052",
             "--entity-id", "meter-42",
             "--series-key", "power",
-            "--point-value", "42.5",
+            "--value", "42.5",
             "--timestamp", "2024-01-15T10:30:00Z"
         ]
     )
@@ -76,7 +76,7 @@ def test_build_parser_includes_client_arguments():
     assert args.module == "set"
     assert args.entity_id == "meter-42"
     assert args.series_key == "power"
-    assert args.point_value == pytest.approx(42.5)
+    assert args.value == pytest.approx(42.5)
     assert args.server_address == "127.0.0.1:50052"
     assert args.timestamp == datetime(2024, 1, 15, 10, 30, tzinfo=UTC)
 
