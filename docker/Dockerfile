@@ -53,22 +53,32 @@ RUN uv sync \
 # =========================
 # 2) RUNTIME STAGE
 # =========================
-FROM python:3.15-slim AS runtime
+# Distroless: no shell, no package manager, no coreutils - only glibc, libstdc++,
+# libssl/libcrypto and zlib/zstd (which grpcio/cryptography's compiled extensions need).
+# This means `docker exec -ti <container> bash` (or any other shell) cannot succeed,
+# because there is no shell binary anywhere in the image to exec.
+# Already runs as the built-in "nonroot" (uid/gid 65532) user by default.
+FROM gcr.io/distroless/cc-debian13:nonroot AS runtime
 
 WORKDIR /app
 
-# Create an unprivileged, non-login system user to run the server
-RUN useradd --system --no-create-home --shell /usr/sbin/nologin grpc
+# Copy the CPython interpreter and standard library from the builder's base image.
+# The distroless base only provides shared libraries, not Python itself, and the venv's
+# entry-point scripts/symlinks resolve to these exact absolute paths.
+COPY --from=builder /usr/local/bin/python3.15 /usr/local/bin/python3.15
+COPY --from=builder /usr/local/bin/python3 /usr/local/bin/python3
+COPY --from=builder /usr/local/bin/python /usr/local/bin/python
+COPY --from=builder /usr/local/lib/libpython3.15.so.1.0 /usr/local/lib/libpython3.15.so.1.0
+COPY --from=builder /usr/local/lib/libpython3.15.so /usr/local/lib/libpython3.15.so
+COPY --from=builder /usr/local/lib/libpython3.so /usr/local/lib/libpython3.so
+COPY --from=builder /usr/local/lib/python3.15 /usr/local/lib/python3.15
 
 # Copy installed application and dependencies (includes bundled config/)
-COPY --from=builder --chown=grpc:grpc /app/.venv /app/.venv
+COPY --from=builder --chown=65532:65532 /app/.venv /app/.venv
 
 # Activate virtual environment
 ENV PATH="/app/.venv/bin:$PATH"
 ENV PYTHONUNBUFFERED=1
-
-# Run as the unprivileged user
-USER grpc
 
 # Start gRPC server
 CMD ["grpc-timeseries-server"]

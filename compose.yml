@@ -3,6 +3,11 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
       - "50051:50051"
     environment:
